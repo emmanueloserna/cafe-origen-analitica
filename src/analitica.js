@@ -125,6 +125,84 @@ function ventasDelDia(ventas, fecha) {
   return ventas.filter((venta) => venta.fecha === fecha);
 }
 
+// ---------- Versiones instrumentadas (MiniReto 5) ----------
+// Reciben un objeto contador y le suman 1 por cada visita o comparación.
+
+function totalVendidoContado(ventas, contador) {
+  let total = 0;
+  for (const venta of ventas) {
+    contador.operaciones++;
+    total += valorVenta(venta);
+  }
+  return total;
+}
+
+function ventaMayorContado(ventas, contador) {
+  let mayor = null;
+  for (const venta of ventas) {
+    contador.operaciones++;
+    if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+      mayor = venta;
+    }
+  }
+  return mayor;
+}
+
+function totalPorCiudadContado(ventas, contador) {
+  const grupos = {};
+  for (const venta of ventas) {
+    contador.operaciones++;
+    const ciudad = normalizarCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+  }
+  return grupos;
+}
+
+// Siempre mira una sola posición, sin importar el tamaño del arreglo.
+function primeraVenta(ventas, contador) {
+  contador.operaciones++;
+  return ventas.length > 0 ? ventas[0] : null;
+}
+
+// ---------- Clientes recurrentes, versión original (MiniReto 6) ----------
+// Compara cada venta con todas las que vienen después (i < j).
+// Si encuentra el mismo cliente y todavía no está en la lista, lo agrega.
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      if (ventas[i].cliente === ventas[j].cliente && !recurrentes.includes(ventas[i].cliente)) {
+        recurrentes.push(ventas[i].cliente);
+      }
+    }
+  }
+  return recurrentes;
+}
+
+// ---------- Total de una ciudad: cadena vs. una pasada (MiniReto 7) ----------
+
+// Cuatro recorridos y tres arreglos intermedios: map -> filter -> map -> reduce.
+function totalCiudadCadena(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  return ventas
+    .map((venta) => ({ ...venta, ciudad: normalizarCiudad(venta.ciudad) }))
+    .filter((venta) => venta.ciudad === buscada)
+    .map((venta) => valorVenta(venta))
+    .reduce((total, valor) => total + valor, 0);
+}
+
+// Un solo recorrido y ningún arreglo intermedio.
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  let total = 0;
+  for (const venta of ventas) {
+    if (normalizarCiudad(venta.ciudad) === buscada) {
+      total += valorVenta(venta);
+    }
+  }
+  return total;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -140,4 +218,11 @@ module.exports = {
   unidadesPorProducto,
   topProductosPorValor,
   ventasDelDia,
+  totalVendidoContado,
+  ventaMayorContado,
+  totalPorCiudadContado,
+  primeraVenta,
+  clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
 };

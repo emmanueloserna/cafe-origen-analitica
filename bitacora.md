@@ -178,14 +178,12 @@ Resultado manual: venta 10 (168.000). El programa devuelve el registro de la ven
 
 #### Error 1: Bogotá aparecía dos veces en ventas por ciudad
 
-- **Síntoma:** en la primera versión de `totalPorCiudad` el reporte mostraba más ciudades de las que hay; una misma ciudad salía dos veces con totales distintos.
-- **Entrada que lo produce:** los 12 registros de `datos.js`, donde la venta 5 tiene `"medellín "` en minúscula y con un espacio al final.
-- **Hipótesis:** el objeto usa el texto de la ciudad como llave, y para JavaScript `"Medellín"` y `"medellín "` son llaves diferentes.
-- **Prueba:** imprimí `Object.keys(totalPorCiudad(ventas))` y salieron 5 llaves en lugar de 4. Luego probé `"Medellín" === "medellín "` en la consola y dio `false`.
-- **Causa:** la llave se armaba con `venta.ciudad` tal cual, sin limpiar.
-- **Corrección:** la llave ahora sale de `normalizarCiudad(venta.ciudad)` (trim + toLowerCase). Volví a correr el reporte y quedaron exactamente 4 ciudades: medellín 356000, bogotá 276000, cali 185000 y pereira 168000.
-
-> Nota de Emma: ajustar este error con la ciudad que de verdad se te duplicó al probar, si fue otra.
+- **Síntoma:** al agrupar por ciudad sin limpiar el texto, el resultado traía 6 llaves en lugar de 4. Bogotá salía dos veces (`Bogotá` con 276000 y `bogotá` con 26000) y Medellín también (`Medellín` 221000 y `medellín ` 135000).
+- **Entrada que lo produce:** los 12 registros de `datos.js` más un registro de prueba con la ciudad escrita `"bogotá"` en minúscula, igual a como llegó la venta 5 de Medellín.
+- **Hipótesis:** el objeto usa el texto de la ciudad como llave, y para JavaScript `"Bogotá"` y `"bogotá"` son llaves diferentes.
+- **Prueba:** imprimí el objeto agrupado con `venta.ciudad` tal cual y salieron 6 llaves. Luego probé `"Bogotá" === "bogotá"` en la consola y dio `false`.
+- **Causa:** la llave se armaba con `venta.ciudad` sin quitar espacios ni pasar a minúscula.
+- **Corrección:** la llave ahora sale de `normalizarCiudad(venta.ciudad)` (trim + toLowerCase). Con el registro de prueba quedan 4 ciudades y Bogotá suma 302000 (276000 + 26000). Con los datos reales quedan medellín 356000, bogotá 276000, cali 185000 y pereira 168000.
 
 #### Error 2: ticket promedio NaN en un día sin ventas
 
@@ -200,3 +198,132 @@ Resultado manual: venta 10 (168.000). El programa devuelve el registro de la ven
 
 - `node src/reporte.js` imprime el reporte general, un día con ventas (2026-09-03: 2 ventas, $187.000) y un día sin ventas (2026-09-07: mensaje claro y ceros).
 - Los valores en pesos usan `toLocaleString("es-CO")`, por eso se ven como `$985.000`.
+
+## MiniReto 5: ¿Cuánto trabaja el código?
+
+### Predicción antes de medir
+
+Antes de correr `medir.js` escribí lo que esperaba:
+
+- `totalVendido`, `ventaMayor` y `totalPorCiudad` visitan cada venta una vez. Si n se multiplica por 10, las operaciones también se multiplican por 10.
+- `primeraVenta` solo mira la posición 0. Si n se multiplica por 10, las operaciones siguen siendo 1.
+
+### Cómo medí
+
+- `src/generador.js` crea n ventas con la misma estructura de `datos.js`: productos, ciudades y precios de listas fijas, cliente al azar entre 1 y n/3 (mínimo 1) y cantidad entre 1 y 5, así todas son válidas.
+- Hice copias de `totalVendido`, `ventaMayor` y `totalPorCiudad` que reciben un objeto `contador` y le suman 1 por cada venta que visitan. No cambié las funciones originales.
+- `src/medir.js` corre cada función con 100, 1.000, 10.000 y 100.000 ventas.
+
+### Resultados
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+|---|---|---|---|---|
+| 100 | 100 | 100 | 100 | 1 |
+| 1.000 | 1.000 | 1.000 | 1.000 | 1 |
+| 10.000 | 10.000 | 10.000 | 10.000 | 1 |
+| 100.000 | 100.000 | 100.000 | 100.000 | 1 |
+
+### Clasificación
+
+| Función | Big O | Por qué |
+|---|---|---|
+| totalVendido | O(n) | un ciclo que pasa una vez por cada venta |
+| ventaMayor | O(n) | un ciclo; en cada venta hace una sola comparación |
+| totalPorCiudad | O(n) | un ciclo; guardar en el objeto cuesta lo mismo sin importar cuántas ventas haya |
+| primeraVenta | O(1) | lee una posición fija |
+
+La predicción se cumplió: al multiplicar n por 10, las tres funciones lineales hicieron 10 veces más operaciones y `primeraVenta` se quedó en 1. Ninguna de estas funciones es O(n²) porque ninguna tiene un ciclo dentro de otro ciclo.
+
+## MiniReto 6: El ciclo dentro del ciclo
+
+### Qué hace `clientesRecurrentes`
+
+Toma cada venta (i) y la compara con todas las que vienen después (j > i). Si las dos son del mismo cliente y ese cliente todavía no está en la lista, lo agrega. Con los 12 datos del día 1 devuelve `["C01", "C02", "C03"]`.
+
+### Traza con 5 ventas
+
+Uso las 5 primeras ventas: C01, C02, C03, C01, C04.
+
+| i | cliente i | j recorre | comparaciones | ¿encuentra repetido? |
+|---|---|---|---|---|
+| 0 | C01 | 1, 2, 3, 4 | 4 | sí, en j = 3 (C01) y lo agrega |
+| 1 | C02 | 2, 3, 4 | 3 | no |
+| 2 | C03 | 3, 4 | 2 | no |
+| 3 | C01 | 4 | 1 | no (C04) |
+| 4 | C04 | ninguno | 0 | no |
+
+Total: 4 + 3 + 2 + 1 + 0 = 10 comparaciones, que es n(n−1)/2 = 5 × 4 / 2 = 10. Resultado: `["C01"]`.
+
+### Medición con console.time / performance.now
+
+`node src/medir-recurrentes.js`:
+
+| n | comparaciones | tiempo (ms) | veces el anterior |
+|---|---|---|---|
+| 1.000 | 499.500 | 5 | - |
+| 2.000 | 1.999.000 | 13 | 2,6 |
+| 4.000 | 7.998.000 | 51 | 3,9 |
+| 8.000 | 31.996.000 | 254 | 5,0 |
+| 16.000 | 127.992.000 | 1.167 | 4,6 |
+
+Cuando n se duplica, el tiempo se multiplica más o menos por 4. Eso es lo que se espera de O(n²): (2n)² = 4n². Con tamaños pequeños el número salta un poco porque Node todavía está "calentando" el código.
+
+### Estimación y prueba con 100.000
+
+- De 16.000 a 100.000 el tamaño crece 6,25 veces, así que el tiempo debería crecer 6,25² ≈ 39 veces: 1,17 s × 39 ≈ 46 s.
+- Como era menos de 2 minutos, lo corrí: `node src/medir-recurrentes.js 100000` tardó **61 s** (61.405 ms). Un poco más de lo estimado, pero del mismo orden.
+- Para 1.000.000 de ventas serían 100 veces lo de 100.000: unos 6.100 s, es decir, cerca de **1 hora y 40 minutos**. Ese no lo corrí.
+
+### El costo escondido de `includes`
+
+`includes` también recorre la lista de recurrentes por dentro. Entonces, en el peor caso, además de los dos ciclos hay un tercer recorrido sobre `recurrentes`. En estos datos la lista es corta y casi no se nota, pero es trabajo que no se ve a simple vista en el código.
+
+### Conclusión para el gerente
+
+Hoy, con unas pocas ventas, la lista de clientes que vuelven a comprar sale al instante. El problema es cómo crece: cada vez que las ventas se duplican, este cálculo tarda cuatro veces más. Con 100.000 ventas ya tarda un minuto y con un millón tardaría casi dos horas. Antes de que el negocio crezca hay que cambiar la forma de calcularlo.
+
+## MiniReto 7: Tiempo y espacio
+
+### Dos formas de sacar el total de una ciudad
+
+- `totalCiudadCadena` encadena `map → filter → map → reduce`.
+- `totalCiudadUnaPasada` usa un solo `for...of` con un `if` y un acumulador.
+
+Con los datos del día 1 las dos dan 356000 para Medellín. Con 10.000 y 100.000 ventas generadas las dos dan el mismo valor (OK).
+
+| Versión | Recorridos | Arreglos intermedios | Tiempo | Espacio extra |
+|---|---|---|---|---|
+| totalCiudadCadena | 4 (map, filter, map, reduce) | 3 (copia normalizada, filtrado, valores) | O(4n), que se simplifica a O(n) | O(n) |
+| totalCiudadUnaPasada | 1 | 0 | O(n) | O(1) |
+
+Medición (`node src/comparar-cadena.js`): con 10.000 ventas la cadena tardó 2,02 ms y la de una pasada 1,75 ms; con 100.000, 11,01 ms contra 7,43 ms.
+
+O(4n) y O(n) son la misma clase porque las constantes se quitan: si n se duplica, las dos tardan el doble. La diferencia real está en la memoria: la cadena crea tres arreglos nuevos del tamaño de los datos, y la de una pasada solo guarda un número.
+
+**Decisión:** se queda `totalCiudadUnaPasada` para el reporte, porque hace el mismo trabajo con un recorrido y sin memoria extra. La versión en cadena queda en el código como comparación.
+
+### Espacio de las demás funciones
+
+| Función | Espacio extra | Por qué |
+|---|---|---|
+| totalVendido, unidadesVendidas, ventaMayor, ticketPromedio | O(1) | solo guardan uno o dos números o una referencia |
+| ventasPorCiudadM | O(n) | `filter` crea un arreglo nuevo con las ventas de la ciudad |
+| totalPorCiudad | O(c), con c = número de ciudades | el objeto tiene una llave por ciudad; aquí c = 4 |
+| unidadesPorProducto | O(p), con p = número de productos | una llave por producto |
+| topProductosPorValor | O(p) para agrupar y O(k) para el resultado | guarda el valor por producto, lo copia para ordenar y devuelve k nombres |
+| ventasDelDia | O(n) en el peor caso | `filter` devuelve las ventas del día |
+| clientesRecurrentes | O(r), con r = clientes recurrentes | la lista de recurrentes |
+
+## MiniReto 8: Informe de rendimiento v0.2
+
+El informe completo está en `RENDIMIENTO.md`: tabla de complejidad de todas las funciones con operaciones y tiempo para 10.000 ventas, proyección a 1.000.000, riesgos ordenados y plan de optimización.
+
+Lo más importante que encontré:
+
+- Todas las funciones del reporte son O(n) u O(1), menos `clientesRecurrentes`, que es O(n²).
+- Con 10.000 ventas `clientesRecurrentes` tarda 396 ms, mientras las demás tardan alrededor de 1 ms. Es casi 400 veces más lenta.
+- El plan es usar un `Set` de clientes vistos para pasarla a O(n). Eso se hace en la v1.0.
+
+### Revisión de un compañero
+
+> Pendiente: pedirle a un compañero que lea `RENDIMIENTO.md` y anotar aquí su nombre, qué entendió, qué le pareció confuso y qué cambié después de su revisión.
