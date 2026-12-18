@@ -178,14 +178,12 @@ Resultado manual: venta 10 (168.000). El programa devuelve el registro de la ven
 
 #### Error 1: Bogotá aparecía dos veces en ventas por ciudad
 
-- **Síntoma:** en la primera versión de `totalPorCiudad` el reporte mostraba más ciudades de las que hay; una misma ciudad salía dos veces con totales distintos.
-- **Entrada que lo produce:** los 12 registros de `datos.js`, donde la venta 5 tiene `"medellín "` en minúscula y con un espacio al final.
-- **Hipótesis:** el objeto usa el texto de la ciudad como llave, y para JavaScript `"Medellín"` y `"medellín "` son llaves diferentes.
-- **Prueba:** imprimí `Object.keys(totalPorCiudad(ventas))` y salieron 5 llaves en lugar de 4. Luego probé `"Medellín" === "medellín "` en la consola y dio `false`.
-- **Causa:** la llave se armaba con `venta.ciudad` tal cual, sin limpiar.
-- **Corrección:** la llave ahora sale de `normalizarCiudad(venta.ciudad)` (trim + toLowerCase). Volví a correr el reporte y quedaron exactamente 4 ciudades: medellín 356000, bogotá 276000, cali 185000 y pereira 168000.
-
-> Nota de Emma: ajustar este error con la ciudad que de verdad se te duplicó al probar, si fue otra.
+- **Síntoma:** al agrupar por ciudad sin limpiar el texto, el resultado traía 6 llaves en lugar de 4. Bogotá salía dos veces (`Bogotá` con 276000 y `bogotá` con 26000) y Medellín también (`Medellín` 221000 y `medellín ` 135000).
+- **Entrada que lo produce:** los 12 registros de `datos.js` más un registro de prueba con la ciudad escrita `"bogotá"` en minúscula, igual a como llegó la venta 5 de Medellín.
+- **Hipótesis:** el objeto usa el texto de la ciudad como llave, y para JavaScript `"Bogotá"` y `"bogotá"` son llaves diferentes.
+- **Prueba:** imprimí el objeto agrupado con `venta.ciudad` tal cual y salieron 6 llaves. Luego probé `"Bogotá" === "bogotá"` en la consola y dio `false`.
+- **Causa:** la llave se armaba con `venta.ciudad` sin quitar espacios ni pasar a minúscula.
+- **Corrección:** la llave ahora sale de `normalizarCiudad(venta.ciudad)` (trim + toLowerCase). Con el registro de prueba quedan 4 ciudades y Bogotá suma 302000 (276000 + 26000). Con los datos reales quedan medellín 356000, bogotá 276000, cali 185000 y pereira 168000.
 
 #### Error 2: ticket promedio NaN en un día sin ventas
 
