@@ -164,6 +164,21 @@ function primeraVenta(ventas, contador) {
   return ventas.length > 0 ? ventas[0] : null;
 }
 
+// ---------- Clientes recurrentes, versión original (MiniReto 6) ----------
+// Compara cada venta con todas las que vienen después (i < j).
+// Si encuentra el mismo cliente y todavía no está en la lista, lo agrega.
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      if (ventas[i].cliente === ventas[j].cliente && !recurrentes.includes(ventas[i].cliente)) {
+        recurrentes.push(ventas[i].cliente);
+      }
+    }
+  }
+  return recurrentes;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -183,4 +198,5 @@ module.exports = {
   ventaMayorContado,
   totalPorCiudadContado,
   primeraVenta,
+  clientesRecurrentes,
 };

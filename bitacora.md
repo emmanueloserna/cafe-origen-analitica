@@ -233,3 +233,51 @@ Antes de correr `medir.js` escribí lo que esperaba:
 | primeraVenta | O(1) | lee una posición fija |
 
 La predicción se cumplió: al multiplicar n por 10, las tres funciones lineales hicieron 10 veces más operaciones y `primeraVenta` se quedó en 1. Ninguna de estas funciones es O(n²) porque ninguna tiene un ciclo dentro de otro ciclo.
+
+## MiniReto 6: El ciclo dentro del ciclo
+
+### Qué hace `clientesRecurrentes`
+
+Toma cada venta (i) y la compara con todas las que vienen después (j > i). Si las dos son del mismo cliente y ese cliente todavía no está en la lista, lo agrega. Con los 12 datos del día 1 devuelve `["C01", "C02", "C03"]`.
+
+### Traza con 5 ventas
+
+Uso las 5 primeras ventas: C01, C02, C03, C01, C04.
+
+| i | cliente i | j recorre | comparaciones | ¿encuentra repetido? |
+|---|---|---|---|---|
+| 0 | C01 | 1, 2, 3, 4 | 4 | sí, en j = 3 (C01) y lo agrega |
+| 1 | C02 | 2, 3, 4 | 3 | no |
+| 2 | C03 | 3, 4 | 2 | no |
+| 3 | C01 | 4 | 1 | no (C04) |
+| 4 | C04 | ninguno | 0 | no |
+
+Total: 4 + 3 + 2 + 1 + 0 = 10 comparaciones, que es n(n−1)/2 = 5 × 4 / 2 = 10. Resultado: `["C01"]`.
+
+### Medición con console.time / performance.now
+
+`node src/medir-recurrentes.js`:
+
+| n | comparaciones | tiempo (ms) | veces el anterior |
+|---|---|---|---|
+| 1.000 | 499.500 | 5 | - |
+| 2.000 | 1.999.000 | 13 | 2,6 |
+| 4.000 | 7.998.000 | 51 | 3,9 |
+| 8.000 | 31.996.000 | 254 | 5,0 |
+| 16.000 | 127.992.000 | 1.167 | 4,6 |
+
+Cuando n se duplica, el tiempo se multiplica más o menos por 4. Eso es lo que se espera de O(n²): (2n)² = 4n². Con tamaños pequeños el número salta un poco porque Node todavía está "calentando" el código.
+
+### Estimación y prueba con 100.000
+
+- De 16.000 a 100.000 el tamaño crece 6,25 veces, así que el tiempo debería crecer 6,25² ≈ 39 veces: 1,17 s × 39 ≈ 46 s.
+- Como era menos de 2 minutos, lo corrí: `node src/medir-recurrentes.js 100000` tardó **61 s** (61.405 ms). Un poco más de lo estimado, pero del mismo orden.
+- Para 1.000.000 de ventas serían 100 veces lo de 100.000: unos 6.100 s, es decir, cerca de **1 hora y 40 minutos**. Ese no lo corrí.
+
+### El costo escondido de `includes`
+
+`includes` también recorre la lista de recurrentes por dentro. Entonces, en el peor caso, además de los dos ciclos hay un tercer recorrido sobre `recurrentes`. En estos datos la lista es corta y casi no se nota, pero es trabajo que no se ve a simple vista en el código.
+
+### Conclusión para el gerente
+
+Hoy, con unas pocas ventas, la lista de clientes que vuelven a comprar sale al instante. El problema es cómo crece: cada vez que las ventas se duplican, este cálculo tarda cuatro veces más. Con 100.000 ventas ya tarda un minuto y con un millón tardaría casi dos horas. Antes de que el negocio crezca hay que cambiar la forma de calcularlo.
