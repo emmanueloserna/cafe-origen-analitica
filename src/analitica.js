@@ -179,6 +179,30 @@ function clientesRecurrentes(ventas) {
   return recurrentes;
 }
 
+// ---------- Total de una ciudad: cadena vs. una pasada (MiniReto 7) ----------
+
+// Cuatro recorridos y tres arreglos intermedios: map -> filter -> map -> reduce.
+function totalCiudadCadena(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  return ventas
+    .map((venta) => ({ ...venta, ciudad: normalizarCiudad(venta.ciudad) }))
+    .filter((venta) => venta.ciudad === buscada)
+    .map((venta) => valorVenta(venta))
+    .reduce((total, valor) => total + valor, 0);
+}
+
+// Un solo recorrido y ningún arreglo intermedio.
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  let total = 0;
+  for (const venta of ventas) {
+    if (normalizarCiudad(venta.ciudad) === buscada) {
+      total += valorVenta(venta);
+    }
+  }
+  return total;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -199,4 +223,6 @@ module.exports = {
   totalPorCiudadContado,
   primeraVenta,
   clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
 };

@@ -281,3 +281,35 @@ Cuando n se duplica, el tiempo se multiplica más o menos por 4. Eso es lo que s
 ### Conclusión para el gerente
 
 Hoy, con unas pocas ventas, la lista de clientes que vuelven a comprar sale al instante. El problema es cómo crece: cada vez que las ventas se duplican, este cálculo tarda cuatro veces más. Con 100.000 ventas ya tarda un minuto y con un millón tardaría casi dos horas. Antes de que el negocio crezca hay que cambiar la forma de calcularlo.
+
+## MiniReto 7: Tiempo y espacio
+
+### Dos formas de sacar el total de una ciudad
+
+- `totalCiudadCadena` encadena `map → filter → map → reduce`.
+- `totalCiudadUnaPasada` usa un solo `for...of` con un `if` y un acumulador.
+
+Con los datos del día 1 las dos dan 356000 para Medellín. Con 10.000 y 100.000 ventas generadas las dos dan el mismo valor (OK).
+
+| Versión | Recorridos | Arreglos intermedios | Tiempo | Espacio extra |
+|---|---|---|---|---|
+| totalCiudadCadena | 4 (map, filter, map, reduce) | 3 (copia normalizada, filtrado, valores) | O(4n), que se simplifica a O(n) | O(n) |
+| totalCiudadUnaPasada | 1 | 0 | O(n) | O(1) |
+
+Medición (`node src/comparar-cadena.js`): con 10.000 ventas la cadena tardó 2,02 ms y la de una pasada 1,75 ms; con 100.000, 11,01 ms contra 7,43 ms.
+
+O(4n) y O(n) son la misma clase porque las constantes se quitan: si n se duplica, las dos tardan el doble. La diferencia real está en la memoria: la cadena crea tres arreglos nuevos del tamaño de los datos, y la de una pasada solo guarda un número.
+
+**Decisión:** se queda `totalCiudadUnaPasada` para el reporte, porque hace el mismo trabajo con un recorrido y sin memoria extra. La versión en cadena queda en el código como comparación.
+
+### Espacio de las demás funciones
+
+| Función | Espacio extra | Por qué |
+|---|---|---|
+| totalVendido, unidadesVendidas, ventaMayor, ticketPromedio | O(1) | solo guardan uno o dos números o una referencia |
+| ventasPorCiudadM | O(n) | `filter` crea un arreglo nuevo con las ventas de la ciudad |
+| totalPorCiudad | O(c), con c = número de ciudades | el objeto tiene una llave por ciudad; aquí c = 4 |
+| unidadesPorProducto | O(p), con p = número de productos | una llave por producto |
+| topProductosPorValor | O(p) para agrupar y O(k) para el resultado | guarda el valor por producto, lo copia para ordenar y devuelve k nombres |
+| ventasDelDia | O(n) en el peor caso | `filter` devuelve las ventas del día |
+| clientesRecurrentes | O(r), con r = clientes recurrentes | la lista de recurrentes |
