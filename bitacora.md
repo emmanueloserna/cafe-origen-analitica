@@ -363,3 +363,97 @@ Con 100.000 ventas pasamos de un minuto a menos de 20 milisegundos.
 La versión original casi no usaba memoria extra, pero gastaba mucho tiempo. Las versiones nuevas guardan en memoria los clientes vistos, así que usan espacio O(n) en el peor caso (si todos los clientes son distintos). Es un buen cambio: un poco más de memoria a cambio de que el cálculo sea miles de veces más rápido.
 
 **Decisión:** el reporte usa `clientesRecurrentesSet`. La versión con Map queda porque `comprasPorCliente` también sirve para saber cuántas veces compró cada cliente.
+
+## MiniReto 10: Más preguntas con Map
+
+Tres preguntas nuevas del negocio, todas resueltas recorriendo los datos una vez y guardando lo visto en un `Map`.
+
+### Combo regalo: dos productos que sumen el valor exacto del bono
+
+- **Fuerza bruta (`comboRegaloBruta`):** probar todos los pares del catálogo. O(m²).
+- **Con Map (`comboRegalo`):** para cada producto calculo su complemento (`bono - precio`). Si ese precio ya está en el Map de vistos, encontré el par. Si no, guardo el precio actual. O(m) en tiempo y O(m) en espacio.
+
+Traza con el bono de $87.000:
+
+| Producto | Precio | Complemento | ¿Está en vistos? | Vistos después |
+|---|---|---|---|---|
+| Origen Nariño 250 g | 26.000 | 61.000 | no | 26.000 |
+| Origen Huila 500 g | 42.000 | 45.000 | no | 26.000, 42.000 |
+| Origen Sierra 500 g | 45.000 | 42.000 | **sí** (Origen Huila 500 g) | → devuelve el par |
+
+### Producto estrella por ciudad
+
+`productoEstrellaPorCiudad` usa un Map de ciudades y, dentro, un Map de producto → número de ventas. Ignora las ventas con cantidad 0 y normaliza la ciudad (por el error de "Bogotá" escrito de dos formas del MiniReto 4). Si hay empate, gana el producto que apareció primero.
+
+### Cliente para el cupón
+
+`primerClienteUnico` reutiliza `comprasPorCliente` (MiniReto 9) y luego recorre las ventas en orden hasta encontrar el primer cliente con una sola compra. Son dos recorridos, O(n).
+
+### Resultados (`node src/probar-mapas.js`)
+
+| Prueba | Resultado | ¿Igual a la fuerza bruta? |
+|---|---|---|
+| comboRegalo($87.000) | Origen Huila 500 g + Origen Sierra 500 g | sí |
+| comboRegalo($61.000) | Origen Nariño 250 g + Taza de cerámica | sí |
+| comboRegalo($10.000), menos que el producto más barato | null | sí |
+| productoEstrellaPorCiudad (día 1) | Medellín y Pereira: Origen Huila 500 g · Bogotá: Origen Nariño 250 g · Cali: Prensa francesa | — |
+| primerClienteUnico (día 1) | C04 | — |
+| primerClienteUnico([]) | null | — |
+
+## MiniReto 11: Ventana deslizante y dos punteros
+
+### Mejor semana de septiembre (ventana deslizante)
+
+- **Fuerza bruta (`mejorSemanaBruta`):** para cada día de inicio suma los k días desde cero. O(n·k).
+- **Ventana deslizante (`mejorSemana`):** sumo la primera ventana una vez. Al moverla un día, resto el día que sale y sumo el que entra: `ventana = ventana - dias[i - k] + dias[i]`. Cada día se suma una vez y se resta una vez: O(n) en tiempo y O(1) en espacio.
+- **Casos borde:** si k ≤ 0 o hay menos días que k, devuelve null.
+
+Con septiembre (30 días) y k = 7 las dos versiones dan lo mismo: la mejor semana empieza en la posición 23, es decir del día 24 al 30, con $3.670.000.
+
+Tiempos de `node src/probar-ventanas.js` con 100.000 días (los resultados de las dos versiones coinciden en los tres casos):
+
+| k | Bruta | Ventana |
+|---|---|---|
+| 7 | 1,86 ms | 0,45 ms |
+| 30 | 6,04 ms | 0,15 ms |
+| 365 | 25,70 ms | 0,16 ms |
+
+La bruta empeora cuando k crece. La ventana no depende de k.
+
+### Mejor par para un presupuesto (dos punteros)
+
+`parMasCercano` busca dos productos distintos que sumen lo más posible sin pasarse del presupuesto. Ordena una copia del catálogo por precio (no toca el original) y pone un puntero en el más barato y otro en el más caro:
+
+- Si la suma se pasa, el caro no sirve con nadie más barato: muevo `derecha` a la izquierda.
+- Si la suma cabe, la guardo si es la mejor y muevo `izquierda` a la derecha para intentar una suma mayor.
+
+Traza con presupuesto de $100.000 (precios en miles, ordenados: 18, 26, 35, 42, 45, 79, 95, 120):
+
+| izquierda | derecha | Suma | Acción | Mejor |
+|---|---|---|---|---|
+| 18 Filtros | 120 Molino | 138 | se pasa → derecha-- | — |
+| 18 Filtros | 95 Prensa | 113 | se pasa → derecha-- | — |
+| 18 Filtros | 79 Huila 1 kg | 97 | cabe → izquierda++ | 97 |
+| 26 Nariño | 79 Huila 1 kg | 105 | se pasa → derecha-- | 97 |
+| 26 Nariño | 45 Sierra | 71 | cabe → izquierda++ | 97 |
+| 35 Taza | 45 Sierra | 80 | cabe → izquierda++ | 97 |
+| 42 Huila 500 g | 45 Sierra | 87 | cabe → izquierda++ | 97 |
+
+Los punteros se cruzan y termina: Filtros de papel x100 + Origen Huila 1 kg = $97.000. Complejidad: O(m log m) por el ordenamiento, y los punteros recorren el catálogo una sola vez, O(m).
+
+Otros casos: con $140.000 da Origen Sierra 500 g + Prensa francesa (justo $140.000). Con $40.000 devuelve null, porque los dos más baratos ya suman $44.000.
+
+**Verificación:** comparé `parMasCercano` contra probar todos los pares en cada presupuesto de $0 a $700.000, de $1.000 en $1.000. Coinciden en todos.
+
+## MiniReto 12: Reporte optimizado, v1.0
+
+`src/reporte.js` ahora usa solo las funciones optimizadas y agrega las secciones nuevas: clientes recurrentes con `clientesRecurrentesSet`, producto estrella por ciudad, combo regalo para un bono de $87.000, mejor par para $100.000, cliente para cupón y mejor semana de septiembre.
+
+`src/medir-reporte.js` arma las mismas secciones con las funciones originales y con las optimizadas para comparar:
+
+| Ventas | Con funciones originales | Con funciones optimizadas (v1.0) |
+|---|---|---|
+| 10.000 | 536 ms | 8 ms |
+| 100.000 | 59.216 ms (casi 1 minuto) | 78 ms |
+
+El detalle de cada función y su complejidad está en `RENDIMIENTO.md`. El reporte final no usa ninguna función O(n²) y con 100.000 ventas tarda menos de un segundo.
