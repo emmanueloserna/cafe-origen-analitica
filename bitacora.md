@@ -327,3 +327,39 @@ Lo más importante que encontré:
 ### Revisión de un compañero
 
 > Pendiente: pedirle a un compañero que lea `RENDIMIENTO.md` y anotar aquí su nombre, qué entendió, qué le pareció confuso y qué cambié después de su revisión.
+
+## MiniReto 9: De O(n²) a O(n) con Set y Map
+
+### Método de resolución
+
+1. **Entender el problema:** quiero los clientes que aparecen en más de una venta. No importa cuántas veces, solo si se repiten.
+2. **Ejemplos y casos borde:** con el día 1 la respuesta es C01, C02 y C03. Con un arreglo vacío la respuesta es `[]`. Si todos los clientes son distintos, también `[]`. Si un cliente compra 3 veces (C01), debe salir una sola vez.
+3. **Fuerza bruta y su complejidad:** la versión original compara cada venta con todas las siguientes. Es O(n²): con 100.000 ventas tarda 61 s.
+4. **Idea de optimización:** no necesito comparar pares. Basta con recordar qué clientes ya vi. Si aparece uno que ya estaba en la memoria, es recurrente. Buscar en un `Set` o un `Map` cuesta lo mismo sin importar cuántos elementos tenga.
+5. **Implementar:** `clientesRecurrentesSet` (un Set de vistos y otro de recurrentes) y `comprasPorCliente` (un Map que cuenta compras por cliente), con `clientesRecurrentesMap` que se queda con los que tienen más de 1 compra.
+6. **Probar:** `node src/comparar-recurrentes.js` compara las 3 versiones ordenando los resultados.
+
+### Verificación
+
+| Datos | Resultado |
+|---|---|
+| Día 1 (12 ventas) | OK: las tres dan C01, C02, C03 |
+| 5.000 ventas generadas | OK: las tres dan la misma lista |
+
+`comprasPorCliente` con el día 1: C01 → 3, C02 → 2, C03 → 2 y del C04 al C08 → 1.
+
+### Tiempos
+
+| n | Original O(n²) | Set O(n) | Map O(n) |
+|---|---|---|---|
+| 1.000 | 2,83 ms | 0,13 ms | 0,17 ms |
+| 10.000 | 388,1 ms | 2,4 ms | 1,92 ms |
+| 100.000 | ~61.000 ms (medido en el MiniReto 6, no lo volví a correr) | 18,45 ms | 19,05 ms |
+
+Con 100.000 ventas pasamos de un minuto a menos de 20 milisegundos.
+
+### Tiempo contra memoria
+
+La versión original casi no usaba memoria extra, pero gastaba mucho tiempo. Las versiones nuevas guardan en memoria los clientes vistos, así que usan espacio O(n) en el peor caso (si todos los clientes son distintos). Es un buen cambio: un poco más de memoria a cambio de que el cálculo sea miles de veces más rápido.
+
+**Decisión:** el reporte usa `clientesRecurrentesSet`. La versión con Map queda porque `comprasPorCliente` también sirve para saber cuántas veces compró cada cliente.
