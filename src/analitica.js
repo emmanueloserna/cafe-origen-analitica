@@ -72,6 +72,52 @@ function ventasPorCiudad(ventas, ciudad) {
   return total;
 }
 
+// ---------- Versiones con métodos de arreglo (MiniReto 3) ----------
+
+function totalVendidoM(ventas) {
+  return ventas.reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+function unidadesVendidasM(ventas) {
+  return ventas.reduce((unidades, venta) => unidades + venta.cantidad, 0);
+}
+
+function ventasPorCiudadM(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  return ventas
+    .filter((venta) => normalizarCiudad(venta.ciudad) === buscada)
+    .reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+// Agrupación: objeto { ciudad: total } con las ciudades normalizadas.
+function totalPorCiudad(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    const ciudad = normalizarCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+}
+
+// Agrupación: objeto { producto: unidades }.
+function unidadesPorProducto(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + venta.cantidad;
+    return grupos;
+  }, {});
+}
+
+// Ranking: los k productos que más dinero generaron, de mayor a menor (solo los nombres).
+// Se ordena una copia, así el arreglo original de ventas no cambia.
+function topProductosPorValor(ventas, k) {
+  const valorPorProducto = ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+  const pares = [...Object.entries(valorPorProducto)];
+  pares.sort((a, b) => b[1] - a[1]);
+  return pares.slice(0, k).map(([producto]) => producto);
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -80,4 +126,10 @@ module.exports = {
   ventaMayor,
   ticketPromedio,
   ventasPorCiudad,
+  totalVendidoM,
+  unidadesVendidasM,
+  ventasPorCiudadM,
+  totalPorCiudad,
+  unidadesPorProducto,
+  topProductosPorValor,
 };

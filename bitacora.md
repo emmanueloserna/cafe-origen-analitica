@@ -138,3 +138,36 @@ Resultado manual: 356.000. El programa da 356.000. Coincide, y se ve que la vent
 | 12 | 78.000 | 10 | no | 10 |
 
 Resultado manual: venta 10 (168.000). El programa devuelve el registro de la venta 10. Coincide.
+
+## MiniReto 3: Del ciclo al método
+
+### Las 5 preguntas por función
+
+| Función | ¿Qué recorro? | ¿Qué filtro? | ¿Qué transformo? | ¿Qué acumulo? | ¿Cómo agrupo? |
+|---|---|---|---|---|---|
+| totalVendidoM | todas las ventas | nada | cada venta en su valor (cantidad × precio) | la suma de valores (`reduce`) | no agrupo |
+| unidadesVendidasM | todas las ventas | nada | cada venta en su cantidad | la suma de cantidades (`reduce`) | no agrupo |
+| ventasPorCiudadM | todas las ventas | solo las de la ciudad pedida, ya normalizada (`filter`) | cada venta en su valor | la suma de valores (`reduce`) | no agrupo |
+| totalPorCiudad | todas las ventas | nada | la ciudad (trim + minúscula) y el valor | un objeto con un total por ciudad (`reduce`) | por ciudad normalizada |
+| unidadesPorProducto | todas las ventas | nada | cada venta en su cantidad | un objeto con unidades por producto (`reduce`) | por nombre de producto |
+| topProductosPorValor | todas las ventas y luego los pares del objeto | me quedo con los primeros k (`slice`) | cada par [producto, valor] en solo el nombre (`map`) | el valor por producto (`reduce`) | por producto, y después ordeno de mayor a menor |
+
+### Verificación
+
+`node src/verificar.js` compara cada versión con ciclo contra su versión con métodos:
+
+| Par | Ciclo | Método | Resultado |
+|---|---|---|---|
+| totalVendido | 985000 | 985000 | OK |
+| unidadesVendidas | 21 | 21 | OK |
+| ventasPorCiudad Medellín | 356000 | 356000 | OK |
+| ventasPorCiudad Bogotá | 276000 | 276000 | OK |
+| totalVendido con [] | 0 | 0 | OK |
+
+`totalPorCiudad` devuelve exactamente 4 ciudades: medellín 356000, bogotá 276000, cali 185000 y pereira 168000. La venta 5 ("medellín " en minúscula y con espacio) quedó sumada en Medellín y no aparece como una quinta ciudad.
+
+`topProductosPorValor(ventas, 3)` devuelve Origen Huila 500 g (294000), Origen Sierra 500 g (225000) y Prensa francesa (190000).
+
+### Sobre no mutar el arreglo original
+
+`sort` cambia el arreglo sobre el que se llama. Por eso no ordeno `ventas`: armo un objeto nuevo con el valor por producto, saco sus pares con `Object.entries`, hago una copia con `[...]` y ordeno esa copia. El script imprime al final que el orden de `ventas` sigue igual (OK).
