@@ -308,6 +308,67 @@ function primerClienteUnico(ventas) {
   return null;
 }
 
+// ---------- Ventana deslizante y dos punteros (MiniReto 11) ----------
+
+// Fuerza bruta: para cada inicio suma los k días desde cero. O(n·k).
+function mejorSemanaBruta(dias, k) {
+  if (k <= 0 || dias.length < k) {
+    return null;
+  }
+  let mejor = { total: -Infinity, inicio: 0 };
+  for (let inicio = 0; inicio <= dias.length - k; inicio++) {
+    let total = 0;
+    for (let i = inicio; i < inicio + k; i++) {
+      total += dias[i];
+    }
+    if (total > mejor.total) {
+      mejor = { total, inicio };
+    }
+  }
+  return mejor;
+}
+
+// Ventana deslizante: suma la primera ventana y luego, al moverla,
+// resta el día que sale y suma el día que entra. O(n).
+function mejorSemana(dias, k) {
+  if (k <= 0 || dias.length < k) {
+    return null;
+  }
+  let ventana = 0;
+  for (let i = 0; i < k; i++) {
+    ventana += dias[i];
+  }
+  let mejor = { total: ventana, inicio: 0 };
+  for (let i = k; i < dias.length; i++) {
+    ventana = ventana - dias[i - k] + dias[i];
+    if (ventana > mejor.total) {
+      mejor = { total: ventana, inicio: i - k + 1 };
+    }
+  }
+  return mejor;
+}
+
+// Dos productos distintos cuya suma sea la mayor posible sin pasarse del presupuesto.
+// Ordena una copia por precio (O(n log n)) y luego usa dos punteros (O(n)).
+function parMasCercano(catalogo, presupuesto) {
+  const ordenado = [...catalogo].sort((a, b) => a.precio - b.precio);
+  let izquierda = 0;
+  let derecha = ordenado.length - 1;
+  let mejor = null;
+  while (izquierda < derecha) {
+    const suma = ordenado[izquierda].precio + ordenado[derecha].precio;
+    if (suma > presupuesto) {
+      derecha--;
+    } else {
+      if (mejor === null || suma > mejor.total) {
+        mejor = { productos: [ordenado[izquierda].producto, ordenado[derecha].producto], total: suma };
+      }
+      izquierda++;
+    }
+  }
+  return mejor;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -337,4 +398,7 @@ module.exports = {
   comboRegalo,
   productoEstrellaPorCiudad,
   primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };
