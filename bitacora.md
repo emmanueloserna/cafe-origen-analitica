@@ -313,3 +313,17 @@ O(4n) y O(n) son la misma clase porque las constantes se quitan: si n se duplica
 | topProductosPorValor | O(p) para agrupar y O(k) para el resultado | guarda el valor por producto, lo copia para ordenar y devuelve k nombres |
 | ventasDelDia | O(n) en el peor caso | `filter` devuelve las ventas del día |
 | clientesRecurrentes | O(r), con r = clientes recurrentes | la lista de recurrentes |
+
+## MiniReto 8: Informe de rendimiento v0.2
+
+El informe completo está en `RENDIMIENTO.md`: tabla de complejidad de todas las funciones con operaciones y tiempo para 10.000 ventas, proyección a 1.000.000, riesgos ordenados y plan de optimización.
+
+Lo más importante que encontré:
+
+- Todas las funciones del reporte son O(n) u O(1), menos `clientesRecurrentes`, que es O(n²).
+- Con 10.000 ventas `clientesRecurrentes` tarda 396 ms, mientras las demás tardan alrededor de 1 ms. Es casi 400 veces más lenta.
+- El plan es usar un `Set` de clientes vistos para pasarla a O(n). Eso se hace en la v1.0.
+
+### Revisión de un compañero
+
+> Pendiente: pedirle a un compañero que lea `RENDIMIENTO.md` y anotar aquí su nombre, qué entendió, qué le pareció confuso y qué cambié después de su revisión.
