@@ -198,3 +198,38 @@ Resultado manual: venta 10 (168.000). El programa devuelve el registro de la ven
 
 - `node src/reporte.js` imprime el reporte general, un día con ventas (2026-09-03: 2 ventas, $187.000) y un día sin ventas (2026-09-07: mensaje claro y ceros).
 - Los valores en pesos usan `toLocaleString("es-CO")`, por eso se ven como `$985.000`.
+
+## MiniReto 5: ¿Cuánto trabaja el código?
+
+### Predicción antes de medir
+
+Antes de correr `medir.js` escribí lo que esperaba:
+
+- `totalVendido`, `ventaMayor` y `totalPorCiudad` visitan cada venta una vez. Si n se multiplica por 10, las operaciones también se multiplican por 10.
+- `primeraVenta` solo mira la posición 0. Si n se multiplica por 10, las operaciones siguen siendo 1.
+
+### Cómo medí
+
+- `src/generador.js` crea n ventas con la misma estructura de `datos.js`: productos, ciudades y precios de listas fijas, cliente al azar entre 1 y n/3 (mínimo 1) y cantidad entre 1 y 5, así todas son válidas.
+- Hice copias de `totalVendido`, `ventaMayor` y `totalPorCiudad` que reciben un objeto `contador` y le suman 1 por cada venta que visitan. No cambié las funciones originales.
+- `src/medir.js` corre cada función con 100, 1.000, 10.000 y 100.000 ventas.
+
+### Resultados
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+|---|---|---|---|---|
+| 100 | 100 | 100 | 100 | 1 |
+| 1.000 | 1.000 | 1.000 | 1.000 | 1 |
+| 10.000 | 10.000 | 10.000 | 10.000 | 1 |
+| 100.000 | 100.000 | 100.000 | 100.000 | 1 |
+
+### Clasificación
+
+| Función | Big O | Por qué |
+|---|---|---|
+| totalVendido | O(n) | un ciclo que pasa una vez por cada venta |
+| ventaMayor | O(n) | un ciclo; en cada venta hace una sola comparación |
+| totalPorCiudad | O(n) | un ciclo; guardar en el objeto cuesta lo mismo sin importar cuántas ventas haya |
+| primeraVenta | O(1) | lee una posición fija |
+
+La predicción se cumplió: al multiplicar n por 10, las tres funciones lineales hicieron 10 veces más operaciones y `primeraVenta` se quedó en 1. Ninguna de estas funciones es O(n²) porque ninguna tiene un ciclo dentro de otro ciclo.

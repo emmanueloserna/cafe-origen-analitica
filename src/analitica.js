@@ -125,6 +125,45 @@ function ventasDelDia(ventas, fecha) {
   return ventas.filter((venta) => venta.fecha === fecha);
 }
 
+// ---------- Versiones instrumentadas (MiniReto 5) ----------
+// Reciben un objeto contador y le suman 1 por cada visita o comparación.
+
+function totalVendidoContado(ventas, contador) {
+  let total = 0;
+  for (const venta of ventas) {
+    contador.operaciones++;
+    total += valorVenta(venta);
+  }
+  return total;
+}
+
+function ventaMayorContado(ventas, contador) {
+  let mayor = null;
+  for (const venta of ventas) {
+    contador.operaciones++;
+    if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+      mayor = venta;
+    }
+  }
+  return mayor;
+}
+
+function totalPorCiudadContado(ventas, contador) {
+  const grupos = {};
+  for (const venta of ventas) {
+    contador.operaciones++;
+    const ciudad = normalizarCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+  }
+  return grupos;
+}
+
+// Siempre mira una sola posición, sin importar el tamaño del arreglo.
+function primeraVenta(ventas, contador) {
+  contador.operaciones++;
+  return ventas.length > 0 ? ventas[0] : null;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -140,4 +179,8 @@ module.exports = {
   unidadesPorProducto,
   topProductosPorValor,
   ventasDelDia,
+  totalVendidoContado,
+  ventaMayorContado,
+  totalPorCiudadContado,
+  primeraVenta,
 };
