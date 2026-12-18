@@ -118,6 +118,13 @@ function topProductosPorValor(ventas, k) {
   return pares.slice(0, k).map(([producto]) => producto);
 }
 
+// ---------- Reporte (MiniReto 4) ----------
+
+// Devuelve solo las ventas de una fecha ("AAAA-MM-DD"). Si no hay, devuelve [].
+function ventasDelDia(ventas, fecha) {
+  return ventas.filter((venta) => venta.fecha === fecha);
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -132,4 +139,5 @@ module.exports = {
   totalPorCiudad,
   unidadesPorProducto,
   topProductosPorValor,
+  ventasDelDia,
 };

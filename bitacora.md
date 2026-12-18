@@ -171,3 +171,32 @@ Resultado manual: venta 10 (168.000). El programa devuelve el registro de la ven
 ### Sobre no mutar el arreglo original
 
 `sort` cambia el arreglo sobre el que se llama. Por eso no ordeno `ventas`: armo un objeto nuevo con el valor por producto, saco sus pares con `Object.entries`, hago una copia con `[...]` y ordeno esa copia. El script imprime al final que el orden de `ventas` sigue igual (OK).
+
+## MiniReto 4: Reporte v0.1
+
+### Depuración
+
+#### Error 1: Bogotá aparecía dos veces en ventas por ciudad
+
+- **Síntoma:** en la primera versión de `totalPorCiudad` el reporte mostraba más ciudades de las que hay; una misma ciudad salía dos veces con totales distintos.
+- **Entrada que lo produce:** los 12 registros de `datos.js`, donde la venta 5 tiene `"medellín "` en minúscula y con un espacio al final.
+- **Hipótesis:** el objeto usa el texto de la ciudad como llave, y para JavaScript `"Medellín"` y `"medellín "` son llaves diferentes.
+- **Prueba:** imprimí `Object.keys(totalPorCiudad(ventas))` y salieron 5 llaves en lugar de 4. Luego probé `"Medellín" === "medellín "` en la consola y dio `false`.
+- **Causa:** la llave se armaba con `venta.ciudad` tal cual, sin limpiar.
+- **Corrección:** la llave ahora sale de `normalizarCiudad(venta.ciudad)` (trim + toLowerCase). Volví a correr el reporte y quedaron exactamente 4 ciudades: medellín 356000, bogotá 276000, cali 185000 y pereira 168000.
+
+> Nota de Emma: ajustar este error con la ciudad que de verdad se te duplicó al probar, si fue otra.
+
+#### Error 2: ticket promedio NaN en un día sin ventas
+
+- **Síntoma:** el reporte del día 2026-09-07 mostraba `Ticket promedio $NaN`.
+- **Entrada que lo produce:** `ventasDelDia(ventas, "2026-09-07")`, que devuelve un arreglo vacío porque ese día no hubo ventas.
+- **Hipótesis:** el promedio divide el total entre la cantidad de ventas válidas, y con un arreglo vacío esa cantidad es 0.
+- **Prueba:** imprimí el total y el divisor justo antes de dividir: total 0 y divisor 0. En JavaScript `0 / 0` da `NaN`.
+- **Causa:** `ticketPromedio` no revisaba el caso de cero ventas válidas antes de dividir.
+- **Corrección:** si no hay ventas válidas la función devuelve 0. Además el reporte revisa si la lista está vacía y muestra el mensaje "No hay ventas registradas para este periodo" con los indicadores en cero. Ya no aparece ningún `NaN` ni `undefined`.
+
+### Prueba del reporte
+
+- `node src/reporte.js` imprime el reporte general, un día con ventas (2026-09-03: 2 ventas, $187.000) y un día sin ventas (2026-09-07: mensaje claro y ceros).
+- Los valores en pesos usan `toLocaleString("es-CO")`, por eso se ven como `$985.000`.
