@@ -1,0 +1,143 @@
+// Funciones de análisis del motor de Café Origen.
+// Cada función recibe el arreglo de ventas como parámetro y no usa variables globales.
+
+// Deja la ciudad en un formato comparable: sin espacios sobrantes y en minúscula.
+function normalizarCiudad(ciudad) {
+  return ciudad.trim().toLowerCase();
+}
+
+// Valor de una venta: cantidad × precio. Todas las demás funciones la usan.
+function valorVenta(venta) {
+  return venta.cantidad * venta.precio;
+}
+
+// ---------- Indicadores con ciclos (MiniReto 2) ----------
+
+// Acumulador: suma el valor de todas las ventas.
+function totalVendido(ventas) {
+  let total = 0;
+  for (const venta of ventas) {
+    total += valorVenta(venta);
+  }
+  return total;
+}
+
+// Acumulador: suma las unidades de todas las ventas.
+function unidadesVendidas(ventas) {
+  let unidades = 0;
+  for (const venta of ventas) {
+    unidades += venta.cantidad;
+  }
+  return unidades;
+}
+
+// Máximo: devuelve el registro completo de la venta de mayor valor.
+// Con un arreglo vacío devuelve null porque no hay ningún registro que devolver.
+function ventaMayor(ventas) {
+  let mayor = null;
+  for (const venta of ventas) {
+    if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+      mayor = venta;
+    }
+  }
+  return mayor;
+}
+
+// Total ÷ cantidad de ventas válidas (cantidad > 0).
+// Si no hay ventas válidas devuelve 0 en lugar de dividir entre 0 (que daría NaN).
+function ticketPromedio(ventas) {
+  let total = 0;
+  let validas = 0;
+  for (const venta of ventas) {
+    if (venta.cantidad > 0) {
+      total += valorVenta(venta);
+      validas++;
+    }
+  }
+  if (validas === 0) {
+    return 0;
+  }
+  return total / validas;
+}
+
+// Total vendido en una ciudad, ignorando mayúsculas y espacios sobrantes.
+function ventasPorCiudad(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  let total = 0;
+  for (const venta of ventas) {
+    if (normalizarCiudad(venta.ciudad) === buscada) {
+      total += valorVenta(venta);
+    }
+  }
+  return total;
+}
+
+// ---------- Versiones con métodos de arreglo (MiniReto 3) ----------
+
+function totalVendidoM(ventas) {
+  return ventas.reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+function unidadesVendidasM(ventas) {
+  return ventas.reduce((unidades, venta) => unidades + venta.cantidad, 0);
+}
+
+function ventasPorCiudadM(ventas, ciudad) {
+  const buscada = normalizarCiudad(ciudad);
+  return ventas
+    .filter((venta) => normalizarCiudad(venta.ciudad) === buscada)
+    .reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+// Agrupación: objeto { ciudad: total } con las ciudades normalizadas.
+function totalPorCiudad(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    const ciudad = normalizarCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+}
+
+// Agrupación: objeto { producto: unidades }.
+function unidadesPorProducto(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + venta.cantidad;
+    return grupos;
+  }, {});
+}
+
+// Ranking: los k productos que más dinero generaron, de mayor a menor (solo los nombres).
+// Se ordena una copia, así el arreglo original de ventas no cambia.
+function topProductosPorValor(ventas, k) {
+  const valorPorProducto = ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+  const pares = [...Object.entries(valorPorProducto)];
+  pares.sort((a, b) => b[1] - a[1]);
+  return pares.slice(0, k).map(([producto]) => producto);
+}
+
+// ---------- Reporte (MiniReto 4) ----------
+
+// Devuelve solo las ventas de una fecha ("AAAA-MM-DD"). Si no hay, devuelve [].
+function ventasDelDia(ventas, fecha) {
+  return ventas.filter((venta) => venta.fecha === fecha);
+}
+
+module.exports = {
+  normalizarCiudad,
+  valorVenta,
+  totalVendido,
+  unidadesVendidas,
+  ventaMayor,
+  ticketPromedio,
+  ventasPorCiudad,
+  totalVendidoM,
+  unidadesVendidasM,
+  ventasPorCiudadM,
+  totalPorCiudad,
+  unidadesPorProducto,
+  topProductosPorValor,
+  ventasDelDia,
+};
