@@ -239,6 +239,75 @@ function clientesRecurrentesMap(ventas) {
   return recurrentes;
 }
 
+// ---------- Combos y búsquedas con Map (MiniReto 10) ----------
+
+// Fuerza bruta: prueba todos los pares. O(n²).
+function comboRegaloBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i].producto, catalogo[j].producto];
+      }
+    }
+  }
+  return null;
+}
+
+// Una pasada: para cada producto busco si ya vi su complemento (valor - precio). O(n).
+function comboRegalo(catalogo, valor) {
+  const vistos = new Map(); // precio => producto
+  for (const item of catalogo) {
+    const complemento = valor - item.precio;
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), item.producto];
+    }
+    vistos.set(item.precio, item.producto);
+  }
+  return null;
+}
+
+// Producto que aparece en más ventas en cada ciudad.
+// Ignora las ventas con cantidad 0. Si hay empate, gana el que apareció primero.
+function productoEstrellaPorCiudad(ventas) {
+  const conteoPorCiudad = new Map(); // ciudad => Map(producto => apariciones)
+  for (const venta of ventas) {
+    if (venta.cantidad <= 0) {
+      continue;
+    }
+    const ciudad = normalizarCiudad(venta.ciudad);
+    if (!conteoPorCiudad.has(ciudad)) {
+      conteoPorCiudad.set(ciudad, new Map());
+    }
+    const conteo = conteoPorCiudad.get(ciudad);
+    conteo.set(venta.producto, (conteo.get(venta.producto) || 0) + 1);
+  }
+
+  const estrellas = {};
+  for (const [ciudad, conteo] of conteoPorCiudad) {
+    let mejor = null;
+    let maximo = 0;
+    for (const [producto, apariciones] of conteo) {
+      if (apariciones > maximo) {
+        mejor = producto;
+        maximo = apariciones;
+      }
+    }
+    estrellas[ciudad] = mejor;
+  }
+  return estrellas;
+}
+
+// Primer cliente (en orden de ventas) que compró una sola vez. Dos pasadas: contar y buscar.
+function primerClienteUnico(ventas) {
+  const compras = comprasPorCliente(ventas);
+  for (const venta of ventas) {
+    if (compras.get(venta.cliente) === 1) {
+      return venta.cliente;
+    }
+  }
+  return null;
+}
+
 module.exports = {
   normalizarCiudad,
   valorVenta,
@@ -264,4 +333,8 @@ module.exports = {
   clientesRecurrentesSet,
   comprasPorCliente,
   clientesRecurrentesMap,
+  comboRegaloBruta,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
 };
